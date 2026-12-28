@@ -52,16 +52,16 @@ struct Salvo {
 } salvo;
 int *cfg = salvo.config;
 
-// O que muda a cada minuto roda por 48 posições da EEPROM, para não gastar uma só.
+// O que muda a cada minuto roda por 44 posições da EEPROM, para não gastar uma só.
 struct Registro {
   uint32_t minuto;    // relógio no momento da gravação
   uint32_t horimetro; // minutos de motor ligado
   uint16_t viagem;    // minutos
-  int minima, maxima;
+  int minima[2], maxima[2]; // do dia, na ordem de temperatura[]
   uint8_t seq, crc;
 } reg;
-const int REG_BASE = 256;
-const uint8_t REG_QTD = 48;
+const int REG_BASE = 128;
+const uint8_t REG_QTD = 44;
 uint8_t regPosicao = REG_QTD - 1;
 
 uint8_t crcRegistro(const Registro &r) {
@@ -73,6 +73,10 @@ bool leRegistro(uint8_t i, Registro &r) {
   return crcRegistro(r) == r.crc;
 }
 
+void zeraMinMax() {
+  for (uint8_t i = 0; i < 2; i++) reg.minima[i] = reg.maxima[i] = SEM_TEMP;
+}
+
 void carregaRegistro() {
   Registro a, b;
   for (uint8_t i = 0; i < REG_QTD; i++) {
@@ -82,7 +86,7 @@ void carregaRegistro() {
     regPosicao = i;
     return;
   }
-  reg.minima = reg.maxima = SEM_TEMP;
+  zeraMinMax();
 }
 
 void gravaRegistro() {
@@ -121,8 +125,9 @@ uint16_t segundosGravacao = 0, segundosViagem = 0, segundosMotor = 0;
 
 Botao bModo, bMais, bMenos;
 
-int tempExterna() { return temperatura[cfg[C_TROCA] ? 1 : 0]; }
-int tempInterna() { return temperatura[cfg[C_TROCA] ? 0 : 1]; }
+uint8_t sensorExterno() { return cfg[C_TROCA] ? 1 : 0; }
+int tempExterna() { return temperatura[sensorExterno()]; }
+int tempInterna() { return temperatura[!sensorExterno()]; }
 bool temTensao() { return tensao >= V_SEM_DIVISOR; }
 
 long oleoFaltamHoras() {
@@ -320,8 +325,6 @@ void telaPrincipal() {
     if (agora.segundo % 2 == 0) tela[1][7] = tela[2][7] = '.';
   }
   escreveTensao(0, 15, tensao);
-  ESCREVE(1, 16, "Viag");
-  ESCREVE(2, 15, "%2uh%02u", reg.viagem / 60, reg.viagem % 60);
 
   // Rodapé: temperaturas, alternando com os avisos ativos.
   static uint8_t passo;
@@ -341,15 +344,25 @@ void telaPrincipal() {
   }
 }
 
+void escreveGraus(uint8_t l, uint8_t c, int t) { // 3 colunas, sem decimal
+  if (t == SEM_TEMP) ESCREVE(l, c, " --");
+  else ESCREVE(l, c, "%3d", (t + (t < 0 ? -5 : 5)) / 10);
+}
+
+void linhaTemperatura(uint8_t l, uint8_t sensor) {
+  escreveTemp(l, 7, temperatura[sensor]);
+  tela[l][12] = ' '; // sem o símbolo de grau
+  escreveGraus(l, 13, reg.minima[sensor]);
+  escreveGraus(l, 17, reg.maxima[sensor]);
+}
+
 void telaTemperatura() {
-  ESCREVE(0, 0, "Externa");
-  escreveTemp(0, 14, tempExterna());
-  ESCREVE(1, 0, "Interna");
-  escreveTemp(1, 14, tempInterna());
-  ESCREVE(2, 0, "Minima hoje");
-  escreveTemp(2, 14, reg.minima);
-  ESCREVE(3, 0, "Maxima hoje");
-  escreveTemp(3, 14, reg.maxima);
+  ESCREVE(0, 0, "TEMPERATURA");
+  ESCREVE(1, 7, "Agora Min Max");
+  ESCREVE(2, 0, "Dentro");
+  linhaTemperatura(2, !sensorExterno());
+  ESCREVE(3, 0, "Fora");
+  linhaTemperatura(3, sensorExterno());
 }
 
 void telaBateria() {
@@ -477,7 +490,9 @@ void ajusta(int sentido) {
 
 void seguraMais() {
   if (telaAtual == T_VIAGEM) { reg.viagem = 0; segundosViagem = 0; }
-  else if (telaAtual == T_TEMPERATURA) reg.minima = reg.maxima = tempExterna();
+  else if (telaAtual == T_TEMPERATURA) {
+    for (uint8_t i = 0; i < 2; i++) reg.minima[i] = reg.maxima[i] = temperatura[i];
+  }
   else if (telaAtual == T_OLEO) {
     salvo.oleoHorimetro = reg.horimetro;
     salvo.oleoDia = relogio == RELOGIO_OK ? diasDesde2000(agora) : 0;
@@ -549,14 +564,15 @@ void cadaSegundo() {
   if ((motorLigado || !temTensao()) && ++segundosMotor >= 60) { segundosMotor = 0; reg.horimetro++; }
 
   if (relogio == RELOGIO_OK) {
-    if (diasDesde2000(agora) != ontem) reg.minima = reg.maxima = SEM_TEMP;
+    if (diasDesde2000(agora) != ontem) zeraMinMax();
     if (!salvo.oleoDia) { salvo.oleoDia = diasDesde2000(agora); gravaSalvo(); }
     reg.minuto = minutosDesde2000(agora);
   }
-  int t = tempExterna();
-  if (t != SEM_TEMP) {
-    if (reg.minima == SEM_TEMP || t < reg.minima) reg.minima = t;
-    if (reg.maxima == SEM_TEMP || t > reg.maxima) reg.maxima = t;
+  for (uint8_t i = 0; i < 2; i++) {
+    int t = temperatura[i];
+    if (t == SEM_TEMP) continue;
+    if (reg.minima[i] == SEM_TEMP || t < reg.minima[i]) reg.minima[i] = t;
+    if (reg.maxima[i] == SEM_TEMP || t > reg.maxima[i]) reg.maxima[i] = t;
   }
   if (++segundosGravacao >= 60) { segundosGravacao = 0; gravaRegistro(); }
   if (enderecosMudaram && !noMenu) { enderecosMudaram = false; gravaSalvo(); }
@@ -586,7 +602,7 @@ void setup() {
   if (relogio == RELOGIO_OK) {
     uint32_t m = minutosDesde2000(agora);
     if (m < reg.minuto || m - reg.minuto > PAUSA_ZERA_VIAGEM) reg.viagem = 0;
-    if (m / 1440 != reg.minuto / 1440) reg.minima = reg.maxima = SEM_TEMP;
+    if (m / 1440 != reg.minuto / 1440) zeraMinMax();
   } else reg.viagem = 0;
 
   procuraSensores();

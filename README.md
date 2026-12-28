@@ -10,8 +10,8 @@ MODO passa de uma para a outra.
 
 | Tela | Mostra |
 |---|---|
-| Principal | Data, hora grande, tensão, tempo de viagem, temperaturas externa e interna |
-| Temperatura | Externa, interna, mínima e máxima externas do dia |
+| Principal | Data, hora grande, tensão, temperaturas externa e interna |
+| Temperatura | Dentro e fora do carro: agora, mínima e máxima do dia |
 | Bateria | Tensão, barra, estado da carga e a menor tensão durante a partida |
 | Viagem | Tempo rodando, quanto falta para o descanso, horas totais de motor |
 | Óleo | Horas de motor e dias até a próxima troca |
@@ -26,7 +26,7 @@ MODO passa de uma para a outra.
 | MODO | Próxima tela |
 | Segurar MODO | Abre os ajustes. Lá dentro, tocar avança e segurar salva |
 | + e − | Brilho; nos ajustes, mudam o valor |
-| Segurar + por 2 s | Zera viagem, mínima e máxima ou óleo, conforme a tela |
+| Segurar + por 2 s | Zera a viagem, as mínimas e máximas ou o óleo, conforme a tela |
 | Segurar − | Reinicia o display, se embaralhar |
 
 Uma parada de até 15 min continua a mesma viagem. Mais que isso conta como descanso e começa outra.

@@ -14,30 +14,44 @@ test('tensão confere de 9 a 16 V', () => {
   }
 });
 
-test('temperaturas negativas, extremas e sensor solto', () => {
-  const s = [new Sensor(1, -10.5), new Sensor(2, -0.5)], c = novo({ sensores: s });
+test('tela de temperatura no formato pedido', () => {
+  const c = novo({ sensores: [new Sensor(1, 26), new Sensor(2, 31.5)] });
   c.roda(5);
   c.aperta('modo');
-  assert.match(tela(c), /-10\.5°/);
-  assert.match(tela(c), / -0\.5°/);
-  s[0].graus = 110; s[1].presente = false;
+  const l = c.linhas();
+  assert.equal(l[0].trimEnd(), 'TEMPERATURA');
+  assert.equal(l[1], '       Agora Min Max');
+  assert.equal(l[2], 'Dentro  26.0  26  26');
+  assert.equal(l[3], 'Fora    31.5  32  32');
+});
+
+test('temperaturas negativas, extremas e sensor solto', () => {
+  const s = [new Sensor(1, -0.5), new Sensor(2, -10.5)], c = novo({ sensores: s });
+  c.roda(5);
+  c.aperta('modo');
+  assert.equal(c.linhas()[2], 'Dentro  -0.5  -1  -1');
+  assert.equal(c.linhas()[3], 'Fora   -10.5 -11 -11');
+  s[1].graus = 110; s[0].presente = false;
   c.roda(7);
-  assert.match(tela(c), /110\.0°/);
-  assert.match(tela(c), /--\.-°/);
-  s[1].presente = true; s[1].graus = 25;
+  assert.equal(c.linhas()[2], 'Dentro  --.-  -1  -1');
+  assert.equal(c.linhas()[3], 'Fora   110.0 -11 110');
+  s[0].presente = true; s[0].graus = 25;
   c.roda(3);
-  assert.match(tela(c), / 25\.0°/);
+  assert.equal(c.linhas()[2], 'Dentro  25.0  -1  25');
+  c.aperta('mais', 2.3); // segurar + recomeça as duas
+  assert.equal(c.linhas()[2], 'Dentro  25.0  25  25');
+  assert.equal(c.linhas()[3], 'Fora   110.0 110 110');
 });
 
 test('cada sensor mantém o lugar mesmo se o outro faltar ao ligar', () => {
   const s = [new Sensor(1, 10), new Sensor(2, 40)], c = novo({ sensores: s });
   c.roda(5);
   c.aperta('modo');
-  const [ext, int] = c.linhas();
-  s[ext.includes('10.0') ? 0 : 1].presente = false; // some o externo
+  const [, , dentro, fora] = c.linhas();
+  s[fora.includes('10.0') ? 0 : 1].presente = false; // some o externo
   c.liga();
   c.roda(4);
   c.aperta('modo');
-  assert.match(c.linhas()[0], /Externa +--\.-/);
-  assert.equal(c.linhas()[1], int);
+  assert.match(c.linhas()[3], /Fora +--\.-/);
+  assert.equal(c.linhas()[2], dentro);
 });

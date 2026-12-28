@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { novo, tela, semeia, Sensor } from './base.js';
+import { novo, tela, semeia, vaiPara, Sensor } from './base.js';
 
 // Avança até o texto aparecer; devolve os segundos ou falha.
 function espera(c, texto, limite) {
@@ -20,6 +20,8 @@ test('descanso depois de 2 h e viagem retomada após parada curta', () => {
   semeia(c, 0, { iso: '2026-12-28T13:55:00', viagem: 119 });
   c.liga();
   c.roda(4);
+  assert.doesNotMatch(tela(c), /Viag|1h59/); // a tela principal não mostra a viagem
+  vaiPara(c, 3);
   assert.match(tela(c), /1h59/);
   espera(c, 'HORA DE DESCANSAR', 70);
 });
@@ -29,6 +31,7 @@ test('parada de mais de 15 min começa outra viagem', () => {
   semeia(c, 0, { iso: '2026-12-28T13:45:00', viagem: 119 });
   c.liga();
   c.roda(4);
+  vaiPara(c, 3);
   assert.match(tela(c), /0h00/);
 });
 
