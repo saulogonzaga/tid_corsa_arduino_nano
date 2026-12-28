@@ -31,28 +31,29 @@ MODO passa de uma para a outra.
 
 Uma parada de até 15 min continua a mesma viagem. Mais que isso conta como descanso e começa outra.
 
-## Confira suas peças
+## Suas peças
 
-O programa espera estes modelos. Se os seus forem outros, o código precisa mudar.
+O programa serve para as peças compradas, sem mudança no código:
 
-- **Display** com a plaquinha I2C soldada atrás (4 pinos: GND, VCC, SDA, SCL).
-- **Relógio** DS3231 ou DS1307 (tem SDA e SCL). O DS1302 (CLK, DAT, RST) não serve com este código.
-- **Sensores** DS18B20 (3 fios; o externo deve ser o de cápsula de aço, à prova d'água). DHT11, DHT22, LM35 e NTC não servem com este código.
+- **Nano USB-C, ATmega328P.** Se o computador não reconhecer a placa, instale o driver CH340, comum nos clones.
+- **Display 20x4 azul com I2C soldado** (4 pinos: GND, VCC, SDA, SCL). O programa acha o endereço sozinho.
+- **Relógio DS3231.** O modelo vendido para Raspberry Pi costuma ser uma plaquinha de 5 furos; veja "Relógio" abaixo.
+- **Dois sensores DS18B20 à prova d'água.** Confira o comprimento do cabo: o externo vai até o para-choque e pode precisar de emenda soldada e isolada.
+- **Regulador fixo de 5 V com saída USB.** Não precisa de ajuste, mas os modelos comuns desse tipo aceitam só até 23 ou 24 V na entrada. Confira esse limite no anúncio. A proteção abaixo foi escolhida por causa dele.
 - **Botões** de pressão, que voltam ao soltar. Chave que fica travada não serve.
-- **Regulador** ajustável LM2596 de preferência. O 7805 funciona, mas esquenta e precisa de dissipador. Evite o Mini-360, que suporta pouca tensão para um carro.
 
-**Falta comprar (poucos reais):** fusível de 1 A com porta-fusível, diodo 1N5819 ou 1N4007, TVS P6KE24A, capacitor 470 µF/35 V, dois de 100 nF, resistores 4,7 kΩ, 100 kΩ e 5,6 kΩ. Opcionais: buzzer; para o brilho, transistor BC327 e resistor 1 kΩ; para o farol, mais um resistor de 100 kΩ e um de 5,6 kΩ.
+**Falta comprar (poucos reais):** fusível de 1 A com porta-fusível, diodo 1N5819, TVS P6KE18A, um cabo USB velho para cortar, capacitor 470 µF/35 V, dois de 100 nF, resistores 4,7 kΩ, 100 kΩ e 5,6 kΩ. Opcionais: buzzer; para o brilho, transistor BC327 e resistor 1 kΩ; para o farol, mais um resistor de 100 kΩ e um de 5,6 kΩ.
 
 ## Ligações
 
 | Nano | Vai para |
 |---|---|
-| A4 | SDA do display e do relógio |
-| A5 | SCL do display e do relógio |
+| A4 | SDA do display e do relógio (letra D na plaquinha de 5 furos) |
+| A5 | SCL do display e do relógio (letra C na plaquinha de 5 furos) |
 | D4 | Fio de dados dos dois DS18B20, com 4,7 kΩ entre esse fio e o 5 V |
 | D5, D6, D7 | Botões MODO, + e −; o outro lado de cada botão no GND |
 | A0 | Ponto do meio do divisor de tensão, com 100 nF para o GND |
-| 5V e GND | Saída do regulador, junto com display, relógio e sensores |
+| 5V e GND | Saída USB do regulador, pelo cabo cortado, junto com display, relógio e sensores |
 | D8 | Buzzer (opcional) |
 | D9 | Brilho (opcional, veja abaixo) |
 | A1 | Farol (opcional, veja abaixo) |
@@ -70,13 +71,19 @@ GND do carro ───────────────────┴──�
 ```
 
 - O lado com a faixa do TVS vai para o positivo. O lado com a faixa do diodo aponta para o regulador.
-- **Regule a saída para 5,0 V com o multímetro antes de ligar o Nano.** O LM2596 pode vir ajustado bem acima e queimaria tudo.
-- Use o pino **5V**, não o VIN. Desligue essa alimentação quando for conectar o USB.
+- **Entrada do regulador:** nos furos ou bornes + e −. Esses módulos em geral não têm proteção contra inversão, então confira a polaridade.
+- **Saída do regulador:** corte um cabo USB e use só os fios de 5 V e GND (em geral vermelho e preto), isolando os outros dois. **Antes de ligar o Nano, confirme com o multímetro qual fio é o positivo e se há cerca de 5 V (4,75 a 5,25 V).**
+- Ligue os 5 V no pino **5V** do Nano, não no VIN. Para gravar o programa, desligue antes o regulador: nunca use os dois ao mesmo tempo.
+- **O TVS tem de ser o P6KE18A.** Ele limita os picos a cerca de 25 V. O P6KE24A só limita em 33 V, demais para este regulador. Mesmo assim a margem é pequena: um pico forte, como o de um cabo de bateria solto com o motor ligado, ainda pode queimar o módulo. Um módulo LM2596HV, que aceita tensão bem maior, ajustado para 5,0 V antes de ligar o Nano, é a troca mais segura.
+- Use o 1N5819, que perde menos tensão que o 1N4007. O regulador precisa de uns 6 V na entrada, e a bateria pode chegar perto disso na partida. Se o Nano reiniciar ao dar a partida, é essa a causa provável.
 - Pegue 12 V **pós-chave**, assim nada consome bateria com o carro desligado. Escolha um fio que continue com 12 V durante a partida (linha de ignição). A linha do rádio costuma cortar nessa hora, e aí a tela Bateria não mede a partida.
 
-### Atenção à bateria do módulo DS3231
+### Relógio
 
-Muitos módulos DS3231 (ZS-042) têm um circuito que tenta **carregar** a pilha. A CR2032 comum não é recarregável e pode estufar ou vazar, ainda mais no calor do painel. Se for usar CR2032, retire o resistor ou o diodo que ficam ao lado do conector da pilha.
+Veja qual das duas placas você recebeu e siga as letras impressas nela:
+
+- **Pequena, com 5 furos (+, D, C, NC, −)**, a mais comum para Raspberry Pi: + no 5 V, D no A4, C no A5, − no GND e NC sem ligação. A pilha costuma ser soldada, não recarregável e sem circuito de carga, então não há nada a retirar. Ela dura alguns anos; quando acabar, o TID avisa que o relógio está sem hora.
+- **Maior, azul, com 6 pinos (32K, SQW, SCL, SDA, VCC, GND) e pilha removível** (ZS-042): VCC no 5 V, SDA no A4 e SCL no A5. Muitas têm um circuito que tenta **carregar** a pilha. A CR2032 comum não é recarregável e pode estufar ou vazar. Se for usar CR2032, retire antes o resistor de 200 Ω ou o diodo que ficam ao lado do conector da pilha.
 
 ### Opcionais
 
