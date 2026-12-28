@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=4 testes/*.test.js",
+    "monta": "node monta.mjs"
+  },
+  "dependencies": {
+    "avr8js": "^0.21.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

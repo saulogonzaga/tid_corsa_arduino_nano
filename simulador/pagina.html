@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Simulador do TID</title>
+<meta name="claude:search" content="Simulador do computador de bordo TID para Corsa: roda o programa real do Arduino Nano no navegador e mostra o display 20x4. A pessoa aperta os três botões, muda tensão e temperaturas e dá a partida para ver as telas e os avisos. Um painel escuro de carro com um display de pontos azul ou verde.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17191b);--ink:light-dark(#16191c,#eceeef);--soft:light-dark(#5b6269,#a4abb1);--line:light-dark(#d5d8da,#383d41);--red:light-dark(#c8202b,#f0525c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+.painel{background:linear-gradient(#3b3f43,#25282b);color:#eef0f1;padding:clamp(20px,4vw,40px) max(16px,5vw) clamp(24px,4vw,44px)}
+.dentro{max-width:900px;margin:auto}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.1;font-weight:600;margin:0 0 4px}
+.painel p{margin:0 0 20px;color:#c3c8cc;max-width:62ch}
+.moldura{background:#121416;border-radius:14px;padding:clamp(10px,2.4vw,22px);box-shadow:inset 0 2px 5px #000,0 1px 0 #5a5f64}
+canvas{display:block;width:100%;height:auto;border-radius:4px}
+.botoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+button,select{font:inherit;min-height:44px;border-radius:8px;cursor:pointer;color:inherit}
+.botoes button{min-height:58px;border:0;background:linear-gradient(#565b60,#42474b);color:#fff;font-weight:600;font-size:18px;box-shadow:0 3px 0 #15171a;touch-action:none;user-select:none;-webkit-user-select:none}
+.botoes button.on{transform:translateY(3px);box-shadow:none;background:#393d41}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+main{padding:clamp(24px,4vw,44px) max(16px,5vw)}
+h2{font-size:21px;font-weight:600;margin:0 0 12px;line-height:1.2}
+.cenas{display:flex;flex-wrap:wrap;gap:10px}
+.cenas button,select{border:1px solid var(--line);background:transparent;padding:0 16px}
+#chave{background:var(--red);border-color:var(--red);color:light-dark(#fff,#17191b);font-weight:600}
+select{background:var(--bg)}
+#nota{min-height:1.5em;color:var(--soft);margin:12px 0 28px}
+.duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px}
+.faixa{display:grid;grid-template-columns:1fr auto;margin-bottom:10px}
+.faixa input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--red)}
+output{font-weight:600;font-variant-numeric:tabular-nums}
+.opcao{display:flex;align-items:center;gap:10px;min-height:44px}
+.opcao input{width:20px;height:20px;accent-color:var(--red)}
+.opcao select{margin-left:auto}
+dl{margin:0}dt{font-weight:600}dd{margin:0 0 12px;color:var(--soft)}
+</style></head><body>
+<header class="painel"><div class="dentro">
+<h1>Simulador do TID</h1>
+<p>Este é o programa do seu Arduino Nano rodando de verdade. Só o carro em volta é simulado.</p>
+<div class="moldura"><canvas id="lcd" role="img" aria-label="Display de 20 colunas por 4 linhas"></canvas></div>
+<div class="botoes"><button id="modo">MODO</button><button id="mais" aria-label="Mais">+</button><button id="menos" aria-label="Menos">−</button></div>
+</div></header>
+<main><div class="dentro">
+<h2>O que acontece com o carro</h2>
+<div class="cenas">
+<button id="chave" aria-pressed="true">Desligar a chave</button>
+<button id="partida">Dar a partida</button>
+<button id="alternador">Alternador falha</button>
+<button id="gelo">Esfriar para 2 °C</button>
+<button id="hora">Avançar 1 hora</button>
+</div>
+<p id="nota" aria-live="polite">Dê a partida e passe pelas telas com MODO.</p>
+<div class="duas">
+<section><h2>Ajuste à mão</h2>
+<div class="faixa"><label for="volts">Tensão da bateria</label><output id="volts-v" for="volts"></output><input id="volts" type="range" min="8" max="17" step="0.1" value="12.6"></div>
+<div class="faixa"><label for="ext">Temperatura externa</label><output id="ext-v" for="ext"></output><input id="ext" type="range" min="-10" max="60" step="0.5" value="26"></div>
+<div class="faixa"><label for="int">Temperatura interna</label><output id="int-v" for="int"></output><input id="int" type="range" min="-10" max="80" step="0.5" value="32.5"></div>
+<label class="opcao"><input id="solto" type="checkbox">Sensor externo solto</label>
+<label class="opcao"><input id="farol" type="checkbox">Farol aceso (ative “Noite pelo farol” no menu)</label>
+<div class="opcao"><label for="cor">Cor do display</label><select id="cor"><option value="azul">Azul</option><option value="verde">Verde</option></select></div>
+</section>
+<section><h2>Os botões</h2><dl>
+<dt>MODO</dt><dd>Passa de tela. Segure para abrir os ajustes; lá dentro, toque para o próximo item e segure para salvar.</dd>
+<dt>+ e −</dt><dd>Mudam o brilho. Nos ajustes, mudam o valor.</dd>
+<dt>Segurar + por 2 segundos</dt><dd>Zera a viagem, a mínima e máxima do dia ou a troca de óleo, conforme a tela.</dd>
+<dt>Segurar −</dt><dd>Reinicia o display, se ele embaralhar.</dd>
+<dt>Qualquer botão durante um aviso</dt><dd>Fecha o aviso.</dd></dl>
+<p>No teclado: 1, 2 e 3.</p></section>
+</div></div></main>
+<script type="module">/*PROGRAMA*/</script>
+</body></html>

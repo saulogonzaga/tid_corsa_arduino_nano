@@ -1,0 +1,125 @@
+# TID para Corsa com Arduino Nano
+
+Substitui o display original por um LCD 20x4 com relógio, temperaturas, tensão da bateria, tempo de viagem e avisos.
+
+Para ver funcionando antes de montar, abra `simulador/simulador.html` no navegador: ele roda este mesmo programa num Nano emulado. O programa ainda **não foi testado em um Nano real nem no carro**. Comece pela bancada.
+
+## Telas
+
+MODO passa de uma para a outra.
+
+| Tela | Mostra |
+|---|---|
+| Principal | Data, hora grande, tensão, tempo de viagem, temperaturas externa e interna |
+| Temperatura | Externa, interna, mínima e máxima externas do dia |
+| Bateria | Tensão, barra, estado da carga e a menor tensão durante a partida |
+| Viagem | Tempo rodando, quanto falta para o descanso, horas totais de motor |
+| Óleo | Horas de motor e dias até a próxima troca |
+| Sistema | O que está respondendo; útil na montagem |
+
+**Avisos na tela, com bipe:** bateria fraca, alternador sem carregar, tensão alta demais, risco de gelo (3 °C), descanso a cada 2 h, óleo vencido e relógio sem hora.
+
+**Botões**
+
+| Gesto | Efeito |
+|---|---|
+| MODO | Próxima tela |
+| Segurar MODO | Abre os ajustes. Lá dentro, tocar avança e segurar salva |
+| + e − | Brilho; nos ajustes, mudam o valor |
+| Segurar + por 2 s | Zera viagem, mínima e máxima ou óleo, conforme a tela |
+| Segurar − | Reinicia o display, se embaralhar |
+
+Uma parada de até 15 min continua a mesma viagem. Mais que isso conta como descanso e começa outra.
+
+## Confira suas peças
+
+O programa espera estes modelos. Se os seus forem outros, o código precisa mudar.
+
+- **Display** com a plaquinha I2C soldada atrás (4 pinos: GND, VCC, SDA, SCL).
+- **Relógio** DS3231 ou DS1307 (tem SDA e SCL). O DS1302 (CLK, DAT, RST) não serve com este código.
+- **Sensores** DS18B20 (3 fios; o externo deve ser o de cápsula de aço, à prova d'água). DHT11, DHT22, LM35 e NTC não servem com este código.
+- **Botões** de pressão, que voltam ao soltar. Chave que fica travada não serve.
+- **Regulador** ajustável LM2596 de preferência. O 7805 funciona, mas esquenta e precisa de dissipador. Evite o Mini-360, que suporta pouca tensão para um carro.
+
+**Falta comprar (poucos reais):** fusível de 1 A com porta-fusível, diodo 1N5819 ou 1N4007, TVS P6KE24A, capacitor 470 µF/35 V, dois de 100 nF, resistores 4,7 kΩ, 100 kΩ e 5,6 kΩ. Opcionais: buzzer; para o brilho, transistor BC327 e resistor 1 kΩ; para o farol, mais um resistor de 100 kΩ e um de 5,6 kΩ.
+
+## Ligações
+
+| Nano | Vai para |
+|---|---|
+| A4 | SDA do display e do relógio |
+| A5 | SCL do display e do relógio |
+| D4 | Fio de dados dos dois DS18B20, com 4,7 kΩ entre esse fio e o 5 V |
+| D5, D6, D7 | Botões MODO, + e −; o outro lado de cada botão no GND |
+| A0 | Ponto do meio do divisor de tensão, com 100 nF para o GND |
+| 5V e GND | Saída do regulador, junto com display, relógio e sensores |
+| D8 | Buzzer (opcional) |
+| D9 | Brilho (opcional, veja abaixo) |
+| A1 | Farol (opcional, veja abaixo) |
+| D2, D3 | Livres, reservados para velocidade e consumo |
+
+### Alimentação
+
+```
+12 V pós-chave ── fusível 1 A ──┬────────┬──── diodo ──┬── regulador ── 5 V ── pino 5V do Nano
+                                │        │     (─▷|─)  │
+                               TVS     100 kΩ        470 µF
+                                │        ├── A0        │
+                                │      5,6 kΩ          │
+GND do carro ───────────────────┴────────┴─────────────┴── GND de tudo
+```
+
+- O lado com a faixa do TVS vai para o positivo. O lado com a faixa do diodo aponta para o regulador.
+- **Regule a saída para 5,0 V com o multímetro antes de ligar o Nano.** O LM2596 pode vir ajustado bem acima e queimaria tudo.
+- Use o pino **5V**, não o VIN. Desligue essa alimentação quando for conectar o USB.
+- Pegue 12 V **pós-chave**, assim nada consome bateria com o carro desligado. Escolha um fio que continue com 12 V durante a partida (linha de ignição). A linha do rádio costuma cortar nessa hora, e aí a tela Bateria não mede a partida.
+
+### Atenção à bateria do módulo DS3231
+
+Muitos módulos DS3231 (ZS-042) têm um circuito que tenta **carregar** a pilha. A CR2032 comum não é recarregável e pode estufar ou vazar, ainda mais no calor do painel. Se for usar CR2032, retire o resistor ou o diodo que ficam ao lado do conector da pilha.
+
+### Opcionais
+
+- **Brilho gradual:** retire o jumper da plaquinha I2C. Um dos dois pinos dele tem 5 V; o outro alimenta a luz. No BC327: emissor no 5 V, coletor no pino da luz, base no D9 através de 1 kΩ. Sem isso a luz só liga e desliga, e "0" apaga.
+- **Baixar a luz com o farol:** ligue um segundo divisor igual (100 kΩ e 5,6 kΩ) do fio de iluminação do painel ao A1 e ative "Noite pelo farol". Sem isso, a luz baixa pelo horário, das 18h às 6h. Se A1 ficar sem uso, ligue-o ao GND.
+
+## Gravação do programa
+
+1. Na Arduino IDE, abra `tid_corsa/tid_corsa.ino`.
+2. Em Gerenciar Bibliotecas, instale **hd44780** (Bill Perry) e **OneWire** (Paul Stoffregen).
+3. Em Ferramentas: Placa "Arduino Nano", Processador "ATmega328P". Se der erro ao gravar, tente "ATmega328P (Old Bootloader)", comum nos clones.
+4. Grave. No primeiro uso, o relógio assume a data da gravação e pede para você conferir.
+
+## Montagem
+
+1. **Bancada, só com USB:** display, relógio, sensores e botões. A tela Sistema deve mostrar tudo "ok". Se o display acender sem letras, gire o potenciômetro azul atrás dele.
+2. Segure um sensor na mão. Se os papéis estiverem trocados, ative "Inverter sensores" nos ajustes.
+3. **Bancada, com fonte de 12 V:** monte a alimentação, meça os 5 V e só depois ligue o Nano. Em "Calibrar tensao", mude o número até a leitura bater com o multímetro.
+4. **No carro:** desligue o negativo da bateria antes de mexer na fiação. Se o carro tiver airbag, não toque nos conectores amarelos.
+5. Ache os fios no conector do TID com o multímetro: GND (continuidade com a lataria), pós-chave (12 V só com a chave ligada) e iluminação (tensão só com a lanterna acesa). **Não achei uma pinagem confiável para o Corsa 2010**, então não confie em cor de fio nem em tabela de internet sem medir.
+6. Sensor externo atrás do para-choque dianteiro, longe do radiador e do escapamento. Passe o cabo por uma borracha já existente na parede corta-fogo.
+
+**Meça o espaço antes:** a placa de um 20x4 comum tem cerca de 98 x 60 mm, provavelmente mais alta que o vão do TID. Talvez seja preciso uma moldura nova.
+
+**Rádio original:** ele pode usar o TID para mostrar a estação ou pedir o código. Este projeto não mostra nada do rádio. Confira se ele funciona sem o TID e tenha o código à mão antes de desligar a bateria.
+
+## Limites
+
+- O programa não lê velocidade nem quilometragem. A troca de óleo é contada em horas de motor e meses; o padrão é 150 h ou 6 meses. Ajuste e siga o manual do carro.
+- "Motor ligado" é deduzido da tensão (acima de 13,2 V).
+- As faixas de bateria e o aviso de gelo são regras gerais, não diagnóstico.
+
+## Para quem for mexer no código
+
+- `tid_corsa/config.h`: pinos e limites. `hardware.h`: relógio, sensores, tensão e botões. `tid_corsa.ino`: telas, avisos, ajustes e memória.
+- `simulador/emu.js` emula o Nano (avr8js) e as peças. Os testes rodam o `firmware.hex` real nele.
+
+Depois de mudar o programa, a partir desta pasta:
+
+```bash
+pio run && cp .pio/build/nano/firmware.hex simulador/
+```
+
+```bash
+cd simulador && npm install && npm test && npm run monta
+```
