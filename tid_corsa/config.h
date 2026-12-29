@@ -4,9 +4,9 @@
 // A4 (SDA) e A5 (SCL) são do barramento I2C: display e relógio.
 // D2 e D3 ficam livres: são os pinos de interrupção para velocidade e injeção.
 const uint8_t PINO_TEMP   = 4;   // os dois DS18B20 no mesmo fio
-const uint8_t PINO_MODO   = 5;   // botões ligam o pino ao GND
-const uint8_t PINO_MAIS   = 6;
-const uint8_t PINO_MENOS  = 7;
+const uint8_t PINO_ANTERIOR = 5; // botões ligam o pino ao GND
+const uint8_t PINO_OK       = 6;
+const uint8_t PINO_PROXIMO  = 7;
 const uint8_t PINO_BUZZER = 8;   // opcional
 const uint8_t PINO_BRILHO = 9;   // opcional: PWM do backlight, via transistor PNP
 const uint8_t PINO_BATERIA = A0; // divisor resistivo

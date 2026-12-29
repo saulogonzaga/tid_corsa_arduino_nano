@@ -17,8 +17,9 @@ h1{font-size:clamp(26px,5vw,36px);line-height:1.1;font-weight:600;margin:0 0 4px
 canvas{display:block;width:100%;height:auto;border-radius:4px}
 .botoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
 button,select{font:inherit;min-height:44px;border-radius:8px;cursor:pointer;color:inherit}
-.botoes button{min-height:58px;border:0;background:linear-gradient(#565b60,#42474b);color:#fff;font-weight:600;font-size:18px;box-shadow:0 3px 0 #15171a;touch-action:none;user-select:none;-webkit-user-select:none}
-.botoes button.on{transform:translateY(3px);box-shadow:none;background:#393d41}
+.botoes button{display:grid;place-items:center;min-height:54px;border:0;background:#3b4146;color:#fff;font-weight:600;font-size:18px;box-shadow:inset 0 1px 0 #596167,0 3px 0 #0b0c0d;touch-action:none;user-select:none;-webkit-user-select:none}
+.botoes button.on{transform:translateY(3px);box-shadow:none;background:#33383d}
+.botoes svg{width:16px;height:14px;fill:currentColor}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 main{padding:clamp(24px,4vw,44px) max(16px,5vw)}
 h2{font-size:21px;font-weight:600;margin:0 0 12px;line-height:1.2}
@@ -34,13 +35,14 @@ output{font-weight:600;font-variant-numeric:tabular-nums}
 .opcao{display:flex;align-items:center;gap:10px;min-height:44px}
 .opcao input{width:20px;height:20px;accent-color:var(--red)}
 .opcao select{margin-left:auto}
-dl{margin:0}dt{font-weight:600}dd{margin:0 0 12px;color:var(--soft)}
+table{width:100%;border-collapse:collapse;text-align:left}th{font-weight:600;color:var(--soft)}th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600}
+.guia{margin-bottom:36px}
 </style></head><body>
 <header class="painel"><div class="dentro">
 <h1>Simulador do TID</h1>
 <p>Este é o programa do seu Arduino Nano rodando de verdade. Só o carro em volta é simulado.</p>
 <div class="moldura"><canvas id="lcd" role="img" aria-label="Display de 20 colunas por 4 linhas"></canvas></div>
-<div class="botoes"><button id="modo">MODO</button><button id="mais" aria-label="Mais">+</button><button id="menos" aria-label="Menos">−</button></div>
+<div class="botoes"><button id="anterior" aria-label="Tela anterior"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M16 0v14L0 7z"/></svg></button><button id="ok">OK</button><button id="proximo" aria-label="Próxima tela"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M0 0v14l16-7z"/></svg></button></div>
 </div></header>
 <main><div class="dentro">
 <h2>O que acontece com o carro</h2>
@@ -51,7 +53,14 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 12px;color:var(--soft)}
 <button id="gelo">Esfriar para 2 °C</button>
 <button id="hora">Avançar 1 hora</button>
 </div>
-<p id="nota" aria-live="polite">Dê a partida e passe pelas telas com MODO.</p>
+<p id="nota" aria-live="polite">Dê a partida e passe pelas telas com ◀︎ e ▶︎.</p>
+<section class="guia"><h2>Três botões fazem tudo</h2>
+<table><thead><tr><th>Botão</th><th>Toque rápido</th><th>Segurar 1 segundo</th></tr></thead><tbody>
+<tr><td>◀︎</td><td>Tela anterior</td><td>Zera a tela atual (mín. e máx., viagem, cronômetro) ou marca a troca de óleo como feita hoje</td></tr>
+<tr><td>▶︎</td><td>Próxima tela</td><td>Apaga a luz do display; qualquer botão acende de novo</td></tr>
+<tr><td>OK</td><td>Volta ao relógio. No cronômetro, inicia e para</td><td>Abre o menu de ajustes. Dentro dele, cancela ou sai</td></tr>
+</tbody></table>
+<p>No menu, ◀︎ e ▶︎ escolhem o item, OK abre para mudar, ◀︎ e ▶︎ mudam o valor e OK grava. No teclado, use 1, 2 e 3.</p></section>
 <div class="duas">
 <section><h2>Ajuste à mão</h2>
 <div class="faixa"><label for="volts">Tensão da bateria</label><output id="volts-v" for="volts"></output><input id="volts" type="range" min="8" max="17" step="0.1" value="12.6"></div>
@@ -61,13 +70,6 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 12px;color:var(--soft)}
 <label class="opcao"><input id="farol" type="checkbox">Farol aceso (ative “Noite pelo farol” no menu)</label>
 <div class="opcao"><label for="cor">Cor do display</label><select id="cor"><option value="azul">Azul</option><option value="verde">Verde</option></select></div>
 </section>
-<section><h2>Os botões</h2><dl>
-<dt>MODO</dt><dd>Passa de tela. Segure para abrir os ajustes; lá dentro, toque para o próximo item e segure para salvar.</dd>
-<dt>+ e −</dt><dd>Mudam o brilho. Nos ajustes, mudam o valor.</dd>
-<dt>Segurar + por 2 segundos</dt><dd>Zera a viagem, a mínima e máxima do dia ou a troca de óleo, conforme a tela.</dd>
-<dt>Segurar −</dt><dd>Reinicia o display, se ele embaralhar.</dd>
-<dt>Qualquer botão durante um aviso</dt><dd>Fecha o aviso.</dd></dl>
-<p>No teclado: 1, 2 e 3.</p></section>
 </div></div></main>
 <script type="module">/*PROGRAMA*/</script>
 </body></html>

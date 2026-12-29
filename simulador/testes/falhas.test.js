@@ -38,7 +38,8 @@ test('display ligado depois, ou embaralhado, volta a funcionar', () => {
   c.lcd.ddram.fill(63);
   c.roda(2);
   assert.doesNotMatch(tela(c), /28\/12\/26/);
-  c.aperta('menos', 1);
+  c.aperta('proximo', 1.2); // apagar e acender a luz reinicia o display
+  c.aperta('ok');
   c.roda(0.5);
   assert.match(tela(c), /28\/12\/26/);
 });

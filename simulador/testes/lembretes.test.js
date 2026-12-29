@@ -11,7 +11,7 @@ function espera(c, texto, limite) {
 test('gelo: avisa a 3 graus e um botão fecha o aviso sem trocar de tela', () => {
   const c = novo({ sensores: [new Sensor(1, 2.5), new Sensor(2, 2.5)] });
   espera(c, 'Risco de gelo', 20);
-  c.aperta('modo');
+  c.aperta('proximo');
   assert.match(tela(c), /28\/12\/26/);
 });
 
@@ -35,19 +35,17 @@ test('parada de mais de 15 min começa outra viagem', () => {
   assert.match(tela(c), /0h00/);
 });
 
-test('óleo vencido avisa; segurar + na tela de óleo zera', () => {
+test('óleo vencido avisa; segurar anterior na tela de óleo zera', () => {
   const c = novo();
   semeia(c, 0, { iso: '2026-12-28T10:00:00', horimetro: 151 * 60 });
   c.liga();
   espera(c, 'TROCAR O OLEO', 15);
   c.roda(6);
-  for (let i = 0; i < 4; i++) c.aperta('modo');
+  for (let i = 0; i < 5; i++) c.aperta('proximo');
   assert.match(tela(c), /Faltam +-1h/);
-  c.aperta('mais', 1.2); // toque longo, mas não o bastante
-  assert.match(tela(c), /Faltam +-1h/);
-  c.aperta('mais', 2.3);
+  c.aperta('anterior', 1.2);
   assert.match(tela(c), /Faltam +150h/);
   c.liga(); c.roda(4);
-  for (let i = 0; i < 4; i++) c.aperta('modo');
+  for (let i = 0; i < 5; i++) c.aperta('proximo');
   assert.match(tela(c), /Faltam +150h/);
 });

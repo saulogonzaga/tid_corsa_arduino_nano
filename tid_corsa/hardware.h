@@ -162,17 +162,17 @@ bool atualizaTensao(int calibracao) {
 
 // ----------------------------------------------------------------- Botões
 
-enum Evento : uint8_t { NADA, CLIQUE, REPETE, LONGO, MUITO_LONGO };
+enum Evento : uint8_t { NADA, CLIQUE, LONGO, REPETE };
 
 struct Botao {
   uint8_t pino;
   bool apertado, ultimo;
-  uint8_t fase;
+  bool longo;
   uint32_t mudou, repetiu;
 
   void inicia(uint8_t p) { pino = p; pinMode(p, INPUT_PULLUP); }
 
-  // CLIQUE sai ao soltar; LONGO aos 0,7 s; MUITO_LONGO aos 2 s; REPETE enquanto segura.
+  // CLIQUE sai ao soltar; LONGO com 1 s; REPETE daí em diante, enquanto segura.
   Evento le() {
     uint32_t agora = millis();
     bool b = !digitalRead(pino);
@@ -180,13 +180,12 @@ struct Botao {
     if (b != apertado) {
       if (agora - mudou < 25) return NADA;
       apertado = b;
-      if (b) { fase = 0; return NADA; }
-      return fase ? NADA : CLIQUE;
+      if (b) { longo = false; return NADA; }
+      return longo ? NADA : CLIQUE;
     }
     if (!apertado) return NADA;
-    if (fase == 0 && agora - mudou >= 700) { fase = 1; repetiu = agora; return LONGO; }
-    if (fase == 1 && agora - mudou >= 2000) { fase = 2; return MUITO_LONGO; }
-    if (fase && agora - repetiu >= 120) { repetiu = agora; return REPETE; }
+    if (!longo && agora - mudou >= 1000) { longo = true; repetiu = agora; return LONGO; }
+    if (longo && agora - repetiu >= 120) { repetiu = agora; return REPETE; }
     return NADA;
   }
 };

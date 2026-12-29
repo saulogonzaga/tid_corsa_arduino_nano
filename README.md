@@ -6,7 +6,7 @@ Para ver funcionando antes de montar, abra `simulador/simulador.html` no navegad
 
 ## Telas
 
-MODO passa de uma para a outra.
+◀ e ▶ passam de uma para a outra.
 
 | Tela | Mostra |
 |---|---|
@@ -14,6 +14,7 @@ MODO passa de uma para a outra.
 | Temperatura | Dentro e fora do carro: agora, mínima e máxima do dia |
 | Bateria | Tensão, barra, estado da carga e a menor tensão durante a partida |
 | Viagem | Tempo rodando, quanto falta para o descanso, horas totais de motor |
+| Cronômetro | Minutos, segundos e décimos. Continua contando em outra tela; perde a contagem ao desligar a chave |
 | Óleo | Horas de motor e dias até a próxima troca |
 | Sistema | O que está respondendo; útil na montagem |
 
@@ -21,13 +22,16 @@ MODO passa de uma para a outra.
 
 **Botões**
 
-| Gesto | Efeito |
-|---|---|
-| MODO | Próxima tela |
-| Segurar MODO | Abre os ajustes. Lá dentro, tocar avança e segurar salva |
-| + e − | Brilho; nos ajustes, mudam o valor |
-| Segurar + por 2 s | Zera a viagem, as mínimas e máximas ou o óleo, conforme a tela |
-| Segurar − | Reinicia o display, se embaralhar |
+| Botão | Toque rápido | Segurar 1 segundo |
+|---|---|---|
+| ◀ | Tela anterior | Zera a tela atual (mínimas e máximas, viagem, cronômetro) ou marca a troca de óleo como feita hoje |
+| ▶ | Próxima tela | Apaga a luz do display; qualquer botão acende de novo |
+| OK | Volta ao relógio. No cronômetro, inicia e para | Abre os ajustes. Dentro deles, cancela ou sai |
+
+- **Nos ajustes:** ◀ e ▶ escolhem o item, OK abre para mudar, ◀ e ▶ mudam o valor e OK grava. Sem toque por 20 s, o menu fecha sem gravar a mudança aberta.
+- **Brilho:** fica nos ajustes, em "Brilho de dia" e "Brilho de noite".
+- **Luz apagada:** um aviso acende a luz enquanto está na tela.
+- **Display embaralhado:** apague e acenda a luz; isso reinicia o display.
 
 Uma parada de até 15 min continua a mesma viagem. Mais que isso conta como descanso e começa outra.
 
@@ -51,7 +55,7 @@ O programa serve para as peças compradas, sem mudança no código:
 | A4 | SDA do display e do relógio (letra D na plaquinha de 5 furos) |
 | A5 | SCL do display e do relógio (letra C na plaquinha de 5 furos) |
 | D4 | Fio de dados dos dois DS18B20, com 4,7 kΩ entre esse fio e o 5 V |
-| D5, D6, D7 | Botões MODO, + e −; o outro lado de cada botão no GND |
+| D5, D6, D7 | Botões ◀, OK e ▶; o outro lado de cada botão no GND |
 | A0 | Ponto do meio do divisor de tensão, com 100 nF para o GND |
 | 5V e GND | Saída USB do regulador, pelo cabo cortado, junto com display, relógio e sensores |
 | D8 | Buzzer (opcional) |
@@ -87,7 +91,7 @@ Veja qual das duas placas você recebeu e siga as letras impressas nela:
 
 ### Opcionais
 
-- **Brilho gradual:** retire o jumper da plaquinha I2C. Um dos dois pinos dele tem 5 V; o outro alimenta a luz. No BC327: emissor no 5 V, coletor no pino da luz, base no D9 através de 1 kΩ. Sem isso a luz só liga e desliga, e "0" apaga.
+- **Brilho gradual:** retire o jumper da plaquinha I2C. Um dos dois pinos dele tem 5 V; o outro alimenta a luz. No BC327: emissor no 5 V, coletor no pino da luz, base no D9 através de 1 kΩ. Sem isso a luz só liga e desliga.
 - **Baixar a luz com o farol:** ligue um segundo divisor igual (100 kΩ e 5,6 kΩ) do fio de iluminação do painel ao A1 e ative "Noite pelo farol". Sem isso, a luz baixa pelo horário, das 18h às 6h. Se A1 ficar sem uso, ligue-o ao GND.
 
 ## Gravação do programa

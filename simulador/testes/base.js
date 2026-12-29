@@ -3,7 +3,9 @@ import { Carro, Relogio, Sensor } from '../emu.js';
 export { Relogio, Sensor };
 const hex = fs.readFileSync(new URL('../firmware.hex', import.meta.url), 'utf8');
 export const novo = (opcoes) => new Carro(hex, opcoes);
-export const vaiPara = (c, n) => { for (let i = 0; i < n; i++) c.aperta('modo'); }; // 1 temperatura, 3 viagem
+export const vaiPara = (c, n) => { for (let i = 0; i < n; i++) c.aperta('proximo'); }; // 1 temperatura, 3 viagem
+// Abre os ajustes no item pedido (1 = Hora), já pronto para mudar o valor.
+export const abre = (c, item) => { c.aperta('ok', 1.2); for (let i = 1; i < item; i++) c.aperta('proximo'); c.aperta('ok'); };
 export const tela = (c) => c.linhas().join('\n');
 
 function crc8(bytes) {

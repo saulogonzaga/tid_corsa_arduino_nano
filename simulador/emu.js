@@ -232,7 +232,7 @@ export class Carro {
     this.botao(botao, false);
     this.roda(0.25);
   }
-  botao(nome, apertado) { this.pd.setPin({ modo: 5, mais: 6, menos: 7 }[nome], !apertado); }
+  botao(nome, apertado) { this.pd.setPin({ anterior: 5, ok: 6, proximo: 7 }[nome], !apertado); }
 
   // 0 a 1: fração do tempo em que o transistor PNP acende o backlight.
   brilho() {
@@ -244,6 +244,6 @@ export class Carro {
 
   linhas() { // texto do display; algarismos grandes viram '#' e '_'
     return this.lcd.celulas().map((l) => l.map((c) =>
-      c === 0xdf ? '°' : c === 4 ? '_' : c === 255 || c < 8 ? '#' : String.fromCharCode(c)).join(''));
+      c === 0xdf ? '°' : c === 0x7e ? '→' : c === 0x7f ? '←' : c === 4 ? '_' : c === 255 || c < 8 ? '#' : String.fromCharCode(c)).join(''));
   }
 }

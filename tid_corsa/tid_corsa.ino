@@ -28,8 +28,8 @@ const Item ITENS[N_CONFIG] PROGMEM = {
   { "Dia",                  1,   31,  1,    1, ""    },
   { "Mes",                  1,   12,  1,    1, ""    },
   { "Ano",               2025, 2099,  1, 2026, ""    },
-  { "Brilho de dia",        0,   10,  1,   10, ""    },
-  { "Brilho de noite",      0,   10,  1,    3, ""    },
+  { "Brilho de dia",        1,   10,  1,   10, ""    },
+  { "Brilho de noite",      1,   10,  1,    3, ""    },
   { "Noite pelo farol",     0,    1,  1,    0, ""    },
   { "Noite comeca as",      0,   23,  1,   18, "h"   },
   { "Noite termina as",     0,   23,  1,    6, "h"   },
@@ -123,7 +123,11 @@ int tensaoPartida = 0;      // congelada quando o motor pega
 bool lcdOk = false, redesenha = true;
 uint16_t segundosGravacao = 0, segundosViagem = 0, segundosMotor = 0;
 
-Botao bModo, bMais, bMenos;
+Botao bAnterior, bOk, bProximo;
+
+bool cronoRodando = false;
+uint32_t cronoInicio = 0, cronoSoma = 0; // ms
+uint32_t cronometro() { return cronoSoma + (cronoRodando ? millis() - cronoInicio : 0); }
 
 uint8_t sensorExterno() { return cfg[C_TROCA] ? 1 : 0; }
 int tempExterna() { return temperatura[sensorExterno()]; }
@@ -143,9 +147,20 @@ bool ehNoite() {
   return i <= f ? (h >= i && h < f) : (h >= i || h < f);
 }
 
+bool luzApagada = false; // pelo botão; um aviso acende enquanto está na tela
+bool noMenu = false, editando = false;
+uint8_t itemMenu = 0;
+
+const uint8_t ABERTURA = 254, NENHUM = 255; // popup: um aviso ou um destes
+uint8_t popup = ABERTURA;
+uint32_t popupInicio = 0;
+bool temAviso() { return popup != NENHUM && popup != ABERTURA; }
+
 void aplicaBrilho() {
   static int anterior = -1;
   int b = cfg[ehNoite() ? C_BRILHO_NOITE : C_BRILHO_DIA];
+  if (editando && (itemMenu == C_BRILHO_DIA || itemMenu == C_BRILHO_NOITE)) b = cfg[itemMenu]; // prévia
+  if (luzApagada && !temAviso()) b = 0;
   if (b == anterior && !redesenha) return;
   anterior = b;
   // Transistor PNP: pino em 0 acende. O quadrado deixa os passos parecidos ao olho.
@@ -253,7 +268,7 @@ enum { A_RELOGIO, A_SOBRECARGA, A_BATERIA, A_ALTERNADOR, A_GELO, A_DESCANSO, A_O
 
 struct Aviso { char titulo[21], detalhe[21]; uint8_t segundos; }; // tempo até valer
 const Aviso AVISOS[N_AVISOS] PROGMEM = {
-  { "AJUSTE O RELOGIO",   "Segure MODO",          1 },
+  { "AJUSTE O RELOGIO",   "Segure OK",            1 },
   { "TENSAO ALTA",        "Regulador de tensao?", 5 },
   { "BATERIA FRACA",      "Ligue o motor",       15 },
   { "SEM CARGA",          "Motor/alternador?",   15 },
@@ -263,10 +278,6 @@ const Aviso AVISOS[N_AVISOS] PROGMEM = {
 };
 uint8_t contaAviso[N_AVISOS];
 uint8_t avisosAtivos = 0, avisosNovos = 0;
-
-const uint8_t ABERTURA = 254, NENHUM = 255;
-uint8_t popup = ABERTURA;
-uint32_t popupInicio = 0;
 
 bool condicao(uint8_t a) {
   bool ativo = avisosAtivos & (1 << a);
@@ -303,10 +314,8 @@ void verificaAvisos() { // uma vez por segundo
 
 // ------------------------------------------------------------------- Telas
 
-enum { T_PRINCIPAL, T_TEMPERATURA, T_BATERIA, T_VIAGEM, T_OLEO, T_SISTEMA, N_TELAS };
+enum { T_PRINCIPAL, T_TEMPERATURA, T_BATERIA, T_VIAGEM, T_CRONOMETRO, T_OLEO, T_SISTEMA, N_TELAS };
 uint8_t telaAtual = T_PRINCIPAL;
-bool noMenu = false;
-uint8_t itemMenu = 0, relogioMexido = 0;
 uint32_t ultimoToque = 0;
 
 void telaPrincipal() {
@@ -389,14 +398,29 @@ void telaViagem() {
   if (falta > 0) ESCREVE(1, 0, "Descanso em%6dh%02d", falta / 60, falta % 60);
   else ESCREVE(1, 0, "Faca uma pausa!");
   ESCREVE(2, 0, "Motor total%8luh", reg.horimetro / 60);
-  ESCREVE(3, 0, "Segure + para zerar");
+  ESCREVE(3, 0, "Segure \x7F para zerar");
+}
+
+void telaCronometro() {
+  uint32_t t = cronometro() / 100; // décimos
+  uint16_t s = t / 10 % 3600;
+  ESCREVE(0, 0, "Cronometro");
+  if (t >= 36000) ESCREVE(0, 15, "%3luh", t / 36000);
+  grande(1, s / 600);
+  grande(5, s / 60 % 10);
+  grande(9, s % 60 / 10);
+  grande(13, s % 10);
+  tela[1][8] = tela[2][8] = '.';
+  ESCREVE(2, 16, ".%d", (int)(t % 10));
+  ESCREVE(3, 0, "OK:%S", cronoRodando ? PSTR("para") : PSTR("inicia"));
+  if (t && !cronoRodando) ESCREVE(3, 12, "\x7F:zera");
 }
 
 void telaOleo() {
   ESCREVE(0, 0, "Troca de oleo");
   ESCREVE(1, 0, "Faltam %4ldh de motor", oleoFaltamHoras());
   if (salvo.oleoDia) ESCREVE(2, 0, "ou     %4ld dias", oleoFaltamDias());
-  ESCREVE(3, 0, "Trocou? Segure +");
+  ESCREVE(3, 0, "Trocou? Segure \x7F");
 }
 
 void telaSistema() {
@@ -410,18 +434,29 @@ void telaSistema() {
   ESCREVE(3, 10, "Farol %S", tensaoFarol > V_FAROL ? PSTR("on") : PSTR("off"));
 }
 
+void relogioNoMenu() {
+  cfg[C_HORA] = agora.hora;
+  cfg[C_MINUTO] = agora.minuto;
+  cfg[C_DIA] = agora.dia;
+  cfg[C_MES] = agora.mes;
+  cfg[C_ANO] = 2000 + agora.ano;
+}
+
 void telaMenu() {
   Item i;
   memcpy_P(&i, &ITENS[itemMenu], sizeof(i));
+  if (!editando) relogioNoMenu();
   ESCREVE(0, 0, "Ajustes");
   ESCREVE(0, 15, "%2d/%d", itemMenu + 1, N_CONFIG);
   ESCREVE(1, 0, "%s", i.nome);
   int v = cfg[itemMenu];
-  if (i.maximo == 1) ESCREVE(2, 0, "> %S", v ? PSTR("Sim") : PSTR("Nao"));
-  else ESCREVE(2, 0, "> %d %s", v, i.unidade);
+  if (editando) ESCREVE(2, 0, "\x7F\x7E"); // setas para a esquerda e a direita
+  if (i.maximo == 1) ESCREVE(2, 3, "%S", v ? PSTR("Sim") : PSTR("Nao"));
+  else ESCREVE(2, 3, "%d %s", v, i.unidade);
   if (itemMenu == C_CALIBRA) escreveTensao(2, 15, tensao);
   if (itemMenu == C_TROCA) { ESCREVE(2, 10, "Ext"); escreveTemp(2, 13, tempExterna()); }
-  ESCREVE(3, 0, "MODO:prox segure:sai");
+  if (editando) ESCREVE(3, 0, "OK:grava segure:canc");
+  else ESCREVE(3, 0, "OK:muda  segure:sai");
 }
 
 void desenha() {
@@ -441,6 +476,7 @@ void desenha() {
     case T_TEMPERATURA: telaTemperatura(); break;
     case T_BATERIA:     telaBateria(); break;
     case T_VIAGEM:      telaViagem(); break;
+    case T_CRONOMETRO:  telaCronometro(); break;
     case T_OLEO:        telaOleo(); break;
     case T_SISTEMA:     telaSistema(); break;
   }
@@ -448,32 +484,22 @@ void desenha() {
 
 // ------------------------------------------------------------------ Botões
 
-void abreMenu() {
-  noMenu = true;
-  itemMenu = 0;
-  relogioMexido = 0;
-  cfg[C_HORA] = agora.hora;
-  cfg[C_MINUTO] = agora.minuto;
-  cfg[C_DIA] = agora.dia;
-  cfg[C_MES] = agora.mes;
-  cfg[C_ANO] = 2000 + agora.ano;
-}
+int valorAntes; // para cancelar a edição
 
-void fechaMenu() {
-  noMenu = false;
-  if (relogioMexido) { // troca só os campos que o motorista alterou
+void gravaItem() {
+  if (itemMenu <= C_ANO) { // muda só esse campo do relógio
     Hora h = agora;
-    if (relogioMexido & (1 << C_HORA)) h.hora = cfg[C_HORA];
-    if (relogioMexido & (1 << C_MINUTO)) { h.minuto = cfg[C_MINUTO]; h.segundo = 0; }
-    if (relogioMexido & (1 << C_DIA)) h.dia = cfg[C_DIA];
-    if (relogioMexido & (1 << C_MES)) h.mes = cfg[C_MES];
-    if (relogioMexido & (1 << C_ANO)) h.ano = cfg[C_ANO] - 2000;
+    if (itemMenu == C_HORA) h.hora = cfg[C_HORA];
+    if (itemMenu == C_MINUTO) { h.minuto = cfg[C_MINUTO]; h.segundo = 0; }
+    if (itemMenu == C_DIA) h.dia = cfg[C_DIA];
+    if (itemMenu == C_MES) h.mes = cfg[C_MES];
+    if (itemMenu == C_ANO) h.ano = cfg[C_ANO] - 2000;
     h.dia = min(h.dia, diasNoMes(h.mes, h.ano));
     gravaRelogio(h);
     leAgora();
     horaSuspeita = false;
-  }
-  gravaSalvo();
+  } else gravaSalvo();
+  editando = false;
 }
 
 void ajusta(int sentido) {
@@ -485,48 +511,80 @@ void ajusta(int sentido) {
     if (v < i.minimo) v = i.maximo;
   }
   cfg[itemMenu] = constrain(v, i.minimo, i.maximo);
-  if (itemMenu <= C_ANO) relogioMexido |= 1 << itemMenu;
 }
 
-void seguraMais() {
-  if (telaAtual == T_VIAGEM) { reg.viagem = 0; segundosViagem = 0; }
-  else if (telaAtual == T_TEMPERATURA) {
-    for (uint8_t i = 0; i < 2; i++) reg.minima[i] = reg.maxima[i] = temperatura[i];
+void botoesMenu(Evento anterior, Evento ok, Evento proximo) {
+  int sentido = (proximo != NADA) - (anterior != NADA);
+  if (sentido) {
+    if (editando) ajusta(sentido);
+    else itemMenu = (itemMenu + N_CONFIG + sentido) % N_CONFIG;
   }
-  else if (telaAtual == T_OLEO) {
-    salvo.oleoHorimetro = reg.horimetro;
-    salvo.oleoDia = relogio == RELOGIO_OK ? diasDesde2000(agora) : 0;
-    gravaSalvo();
-  } else return;
+  if (ok == CLIQUE) {
+    if (editando) { gravaItem(); bipe(60); }
+    else { editando = true; valorAntes = cfg[itemMenu]; }
+  }
+  bool esqueceu = millis() - ultimoToque > 20000;
+  if (ok == LONGO || esqueceu) {
+    if (!editando || esqueceu) noMenu = false;
+    if (editando) cfg[itemMenu] = valorAntes;
+    editando = false;
+    bipe(60);
+  }
+}
+
+void zeraTela() {
+  switch (telaAtual) {
+    case T_TEMPERATURA:
+      for (uint8_t i = 0; i < 2; i++) reg.minima[i] = reg.maxima[i] = temperatura[i];
+      break;
+    case T_VIAGEM:
+      reg.viagem = 0;
+      segundosViagem = 0;
+      break;
+    case T_CRONOMETRO:
+      cronoRodando = false;
+      cronoSoma = 0;
+      break;
+    case T_OLEO:
+      salvo.oleoHorimetro = reg.horimetro;
+      salvo.oleoDia = relogio == RELOGIO_OK ? diasDesde2000(agora) : 0;
+      gravaSalvo();
+      break;
+    default: return;
+  }
   gravaRegistro();
   bipe(300);
 }
 
 void trataBotoes() {
-  Evento modo = bModo.le(), mais = bMais.le(), menos = bMenos.le();
-  bool algum = bModo.apertado || bMais.apertado || bMenos.apertado;
-  if (algum || modo || mais || menos) ultimoToque = millis();
+  Evento anterior = bAnterior.le(), ok = bOk.le(), proximo = bProximo.le();
+  bool algum = bAnterior.apertado || bOk.apertado || bProximo.apertado;
+  if (algum || anterior || ok || proximo) ultimoToque = millis();
 
-  static bool engole = false; // o toque que fecha o aviso não faz mais nada
-  if (popup != NENHUM && popup != ABERTURA && algum) { popup = NENHUM; engole = true; }
+  static bool engole = false; // o toque que acende a luz ou fecha um aviso não faz mais nada
   if (engole) { if (!algum) engole = false; return; }
-
-  if (noMenu) {
-    if (modo == CLIQUE) itemMenu = (itemMenu + 1) % N_CONFIG;
-    if (modo == LONGO || millis() - ultimoToque > 20000) { fechaMenu(); bipe(60); }
-    if (mais == CLIQUE || mais == LONGO || mais == REPETE) ajusta(1);
-    if (menos == CLIQUE || menos == LONGO || menos == REPETE) ajusta(-1);
+  if (algum && (luzApagada || temAviso())) {
+    if (luzApagada) iniciaLcd(); // de quebra, conserta tela embaralhada por ruído
+    luzApagada = false;
+    if (temAviso()) popup = NENHUM;
+    engole = true;
     return;
   }
-  if (modo == CLIQUE) telaAtual = (telaAtual + 1) % N_TELAS;
-  if (modo == LONGO) { abreMenu(); bipe(60); }
-  if (mais == MUITO_LONGO) seguraMais();
-  if (menos == LONGO) iniciaLcd(); // conserta tela embaralhada por ruído
-  if (mais == CLIQUE || menos == CLIQUE) {
-    int &b = cfg[ehNoite() ? C_BRILHO_NOITE : C_BRILHO_DIA];
-    b = constrain(b + (mais == CLIQUE ? 1 : -1), 0, 10);
-    gravaSalvo();
+
+  if (noMenu) { botoesMenu(anterior, ok, proximo); return; }
+
+  if (anterior == CLIQUE) telaAtual = (telaAtual + N_TELAS - 1) % N_TELAS;
+  if (proximo == CLIQUE) telaAtual = (telaAtual + 1) % N_TELAS;
+  if (ok == CLIQUE) {
+    if (telaAtual == T_CRONOMETRO) {
+      cronoSoma = cronometro();
+      cronoInicio = millis();
+      cronoRodando = !cronoRodando;
+    } else telaAtual = T_PRINCIPAL;
   }
+  if (anterior == LONGO) zeraTela();
+  if (proximo == LONGO) { luzApagada = true; engole = true; }
+  if (ok == LONGO) { noMenu = true; itemMenu = 0; bipe(60); }
 }
 
 // ------------------------------------------------------- Rotinas periódicas
@@ -583,9 +641,9 @@ void cadaSegundo() {
 void setup() {
   pinMode(PINO_BRILHO, OUTPUT);
   pinMode(PINO_BUZZER, OUTPUT);
-  bModo.inicia(PINO_MODO);
-  bMais.inicia(PINO_MAIS);
-  bMenos.inicia(PINO_MENOS);
+  bAnterior.inicia(PINO_ANTERIOR);
+  bOk.inicia(PINO_OK);
+  bProximo.inicia(PINO_PROXIMO);
   analogReference(INTERNAL);
   Wire.begin();
   Wire.setWireTimeout(5000, true);

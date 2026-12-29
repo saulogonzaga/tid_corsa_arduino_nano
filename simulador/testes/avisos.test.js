@@ -14,7 +14,7 @@ test('partida: guarda a menor tensão e reconhece o motor ligado', () => {
   c.volts = 9.9; c.roda(0.6);
   c.volts = 11; c.roda(0.3);
   c.volts = 14.2; c.roda(4);
-  c.aperta('modo'); c.aperta('modo');
+  c.aperta('proximo'); c.aperta('proximo');
   assert.match(tela(c), /Carregando/);
   assert.match(tela(c), /Partida +9\.9V media/);
 });

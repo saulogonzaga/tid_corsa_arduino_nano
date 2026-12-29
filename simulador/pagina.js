@@ -19,6 +19,8 @@ function pontos(codigo, linha) { // 5 bits da linha pedida
   if (codigo < 16) return carro.lcd.cgram[(codigo & 7) * 8 + linha] & 31;
   if (codigo === 255) return 31;
   if (codigo === 0xdf) return [28, 20, 28, 0, 0, 0, 0, 0][linha];
+  if (codigo === 0x7e) return [0, 4, 2, 31, 2, 4, 0, 0][linha]; // setas do HD44780
+  if (codigo === 0x7f) return [0, 4, 8, 31, 8, 4, 0, 0][linha];
   if (codigo < 32 || codigo > 126) return 0;
   let bits = 0;
   for (let c = 0; c < 5; c++) {
@@ -87,7 +89,7 @@ for (const nome in CENAS) $(nome).onclick = () => { roteiro = null; CENAS[nome](
 $('chave').onclick = () => { roteiro = null; chave(!ligado); };
 for (const id of ['volts', 'ext', 'int', 'solto', 'farol']) $(id).oninput = () => { if (id === 'volts') roteiro = null; leControles(); };
 
-const TECLAS = { 1: 'modo', 2: 'mais', 3: 'menos' };
+const TECLAS = { 1: 'anterior', 2: 'ok', 3: 'proximo' };
 function botao(nome, on) { $(nome).classList.toggle('on', on); carro.botao(nome, on); }
 for (const nome of Object.values(TECLAS)) {
   const b = $(nome);
